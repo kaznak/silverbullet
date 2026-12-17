@@ -32,6 +32,9 @@ type TreeObj = Partial<ObjectValue<Record<string, any>>> & {
   /** Set by the source on rows hidden from navigation (see `isTreeHidden`),
    * which only All shows. */
   isTreeHidden?: boolean;
+  /** Set by the source on folders marked `[expand: manual]` in the order
+   * page (see `withManualExpand`): only the chevron opens them. */
+  manualExpand?: boolean;
 };
 
 function treeIcon(obj: TreeObj): string {
@@ -160,6 +163,30 @@ export function withFolderRows(
   ];
 }
 
+/** Marks the folders written `[expand: manual]` in the order page. A folder
+ * with no row of its own (no page behind it) gets one, so the click and the
+ * reveal can tell; an entry naming no folder in the space is left out. */
+export function withManualExpand(
+  rows: TreeObj[],
+  attributes: TreeAttributes,
+): TreeObj[] {
+  const manual = new Set<string>();
+  for (const [path, attrs] of attributes) {
+    if (attrs.expand === "manual") manual.add(path);
+  }
+  if (manual.size === 0) return rows;
+  const names = new Set(rows.map((obj) => obj.name));
+  const marked = rows.map((obj) =>
+    manual.has(obj.name) ? { ...obj, manualExpand: true } : obj,
+  );
+  for (const path of manual) {
+    if (names.has(path)) continue;
+    if (!rows.some((obj) => obj.name.startsWith(`${path}/`))) continue;
+    marked.push({ name: path, isFolder: true, manualExpand: true });
+  }
+  return marked;
+}
+
 async function spaceTreeSource(): Promise<TreeObj[]> {
   const [listed, folders] = await Promise.all([
     spaceContents() as Promise<TreeObj[]>,
@@ -173,7 +200,7 @@ async function spaceTreeSource(): Promise<TreeObj[]> {
   ]);
   const attributes = cachedTreeAttributes();
   lastRows = sortByTreeOrder(
-    contents.map((obj) =>
+    withManualExpand(contents, attributes).map((obj) =>
       isTreeHidden(obj, attributes) ? { ...obj, isTreeHidden: true } : obj,
     ),
     order,
