@@ -40,8 +40,21 @@
           cp ${silverbullet}/bin/silverbullet $out/silverbullet
           chmod 755 $out/silverbullet
         '';
-        # No config of its own: buildImage keeps the upstream image's entrypoint,
-        # environment and healthcheck.
+        # The upstream image's config. buildImage carries over only the base's
+        # Env (and appends this one's to it), so everything else is restated.
+        config = {
+          Entrypoint = [
+            "/sbin/tini"
+            "--"
+            "/docker-entrypoint.sh"
+          ];
+          ExposedPorts."3000/tcp" = { };
+          Healthcheck.Test = [
+            "CMD-SHELL"
+            "curl --fail \"http://localhost:$SB_PORT/.instance\" || exit 1"
+          ];
+          WorkingDir = "/";
+        };
       };
     in
     {
