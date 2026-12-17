@@ -46,3 +46,18 @@ test("without [expand: manual] the rows are left as they are", () => {
     rows,
   );
 });
+
+test("a page decoration marks its folder too", () => {
+  const rows = [
+    { name: "Journal", pageDecoration: { tree: { expand: "manual" } } },
+    { name: "Journal/2026-12-17" },
+  ];
+  expect(withManualExpand(rows, new Map())).toEqual([
+    {
+      name: "Journal",
+      pageDecoration: { tree: { expand: "manual" } },
+      manualExpand: true,
+    },
+    { name: "Journal/2026-12-17" },
+  ]);
+});

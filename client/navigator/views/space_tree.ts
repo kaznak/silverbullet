@@ -163,9 +163,11 @@ export function withFolderRows(
   ];
 }
 
-/** Marks the folders written `[expand: manual]` in the order page. A folder
- * with no row of its own (no page behind it) gets one, so the click and the
- * reveal can tell; an entry naming no folder in the space is left out. */
+/** Marks the folders that open only by hand: written `[expand: manual]` in
+ * the order page, or whose page sets `pageDecoration.tree.expand: manual`. A
+ * folder in the order page with no row of its own (no page behind it) gets
+ * one, so the click and the reveal can tell; an entry naming no folder in the
+ * space is left out. */
 export function withManualExpand(
   rows: TreeObj[],
   attributes: TreeAttributes,
@@ -173,6 +175,9 @@ export function withManualExpand(
   const manual = new Set<string>();
   for (const [path, attrs] of attributes) {
     if (attrs.expand === "manual") manual.add(path);
+  }
+  for (const obj of rows) {
+    if (obj.pageDecoration?.tree?.expand === "manual") manual.add(obj.name);
   }
   if (manual.size === 0) return rows;
   const names = new Set(rows.map((obj) => obj.name));
