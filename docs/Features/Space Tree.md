@@ -37,7 +37,7 @@ These are plain names, not links, so the outline doesn't show up in Linked Menti
 
 * `[icon: book-open]` gives the row that icon (any [[Icons|icon name]]). It works for folders without a page too. A page's own decoration icon (see [[Reference/Theming/Page Decorations]]) wins over it.
 * `[hide: true]` hides the entry from the tree’s Content and Library segments, and with a folder, everything under it. Hidden rows still show, dimmed, under **All**, and still open through links, search and the pickers.
-* `[expand: manual]` on a folder keeps it closed until you open it with its chevron. Clicking the row still opens the page behind it, but doesn't expand the folder, and opening a page inside it from elsewhere doesn't expand it either. Use it for a folder with so many entries that, open, it pushes the rest of the tree out of view.
+* `[expand: manual]` on a folder keeps it closed until you open it with its chevron. Clicking the row still opens the page behind it, but doesn't expand the folder, and opening a page inside it from elsewhere doesn't expand it either. Use it for a folder with so many entries that, open, it pushes the rest of the tree out of view. The folder's own page can set the same with `pageDecoration.tree.expand: manual` in its frontmatter (see [[Reference/Theming/Page Decorations]]).
 
 ```markdown
 * Getting Started [icon: book-open]
