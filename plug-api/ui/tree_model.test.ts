@@ -2,11 +2,13 @@ import { expect, test } from "vitest";
 import {
   buildTree,
   computeTreeDisplay,
+  expandsManually,
   findNode,
   flattenVisible,
   nodeObject,
   planMove,
   pruneTree,
+  revealPaths,
 } from "./tree_model.ts";
 
 const row = (name: string) => ({
@@ -280,4 +282,27 @@ test("nodeObject synthesizes an object for a folder with no row of its own", () 
     name: "Projects",
     isFolder: true,
   });
+});
+
+test("revealPaths stops above a folder that opens only by hand", () => {
+  const manual = (folder: string) => folder === "Notes/Archive";
+  expect(revealPaths("Notes/Archive/2024/Plan", "/", manual)).toEqual([
+    "Notes",
+  ]);
+  expect(revealPaths("Notes/Ideas/Plan", "/", manual)).toEqual([
+    "Notes",
+    "Notes/Ideas",
+  ]);
+  expect(revealPaths("Plan", "/", manual)).toEqual([]);
+});
+
+test("expandsManually reads the row's manualExpand flag", () => {
+  expect(expandsManually(undefined)).toBe(false);
+  expect(expandsManually(row("Notes"))).toBe(false);
+  expect(
+    expandsManually({
+      obj: { name: "Notes", manualExpand: true },
+      primary: "Notes",
+    }),
+  ).toBe(true);
 });
