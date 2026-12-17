@@ -3,7 +3,8 @@ import type { MutableRef } from "preact/hooks";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { revealInClosest } from "../../../../plug-api/ui/scroll.ts";
 import {
-  ancestorPaths,
+  expandsManually,
+  revealPaths,
   rowPath,
   withExpanded,
 } from "../../../../plug-api/ui/tree_model.ts";
@@ -125,12 +126,19 @@ export function usePanelEvents({
       // Use the view name so activate can compare it with its own identifier.
       revealedFor.current = current.name;
       revealedPage.current = name;
+      // A folder that opens only by hand stays closed, along with everything
+      // inside it: the page is selected without being brought into view.
+      const manual = new Set(
+        current.rows.filter(expandsManually).map((row) => rowPath(row)),
+      );
       // Merge with remembered expansion: it loads concurrently, and either order
       // must preserve the revealed ancestors.
       setExpanded((prev) =>
         withExpanded(
           prev,
-          ancestorPaths(path, current.meta.hierarchy.separator),
+          revealPaths(path, current.meta.hierarchy.separator, (folder) =>
+            manual.has(folder),
+          ),
           current.meta.expandAll === true,
         ),
       );

@@ -1,5 +1,9 @@
 import { datastore, editor } from "@silverbulletmd/silverbullet/syscalls";
-import { nodeObject, type TreeNode } from "../../../plug-api/ui/tree_model.ts";
+import {
+  expandsManually,
+  nodeObject,
+  type TreeNode,
+} from "../../../plug-api/ui/tree_model.ts";
 import { hide, route } from "../navigator.ts";
 import type { HideOpts } from "../panel_lifecycle.ts";
 import { EXPAND_ROW } from "../views/types.ts";
@@ -304,7 +308,7 @@ export function createCommands({
           click.row.obj,
           returnTo.current,
         );
-        tree.expandPath(node.path);
+        if (!expandsManually(click.row)) tree.expandPath(node.path);
         if (closesOnSelect && kept !== false) await dismiss();
         return;
       }

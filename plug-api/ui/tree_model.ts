@@ -15,6 +15,29 @@ export function rowPath(row: Row): string {
   return String(row.path ?? row.obj.name ?? row.primary);
 }
 
+/** Whether `row` opens only by its own chevron: a click on it, or a reveal of
+ * something under it, leaves it as it is. Set by a view's source as
+ * `manualExpand` on the row's object. */
+export function expandsManually(row: Row | undefined): boolean {
+  return row?.obj.manualExpand === true;
+}
+
+/** The folders to open so that `path` shows, stopping above the first one
+ * that `manual` says opens only by hand: that one and everything inside it
+ * stay as they are. */
+export function revealPaths(
+  path: string,
+  separator: string,
+  manual: (folder: string) => boolean,
+): string[] {
+  const out: string[] = [];
+  for (const folder of ancestorPaths(path, separator)) {
+    if (manual(folder)) break;
+    out.push(folder);
+  }
+  return out;
+}
+
 /** Builds the hierarchy from rows, sorting every level with `sortLevel`: with
  * `foldersFirst` folders precede leaves, otherwise (and within each group)
  * children keep the order of `rows`. */
