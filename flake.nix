@@ -40,25 +40,8 @@
           cp ${silverbullet}/bin/silverbullet $out/silverbullet
           chmod 755 $out/silverbullet
         '';
-        config = {
-          Entrypoint = [
-            "/sbin/tini"
-            "--"
-            "/docker-entrypoint.sh"
-          ];
-          Env = [
-            "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-            "SB_HOSTNAME=0.0.0.0"
-            "SB_PORT=3000"
-            "SB_INSTALL_KIND=docker"
-          ];
-          ExposedPorts."3000/tcp" = { };
-          Healthcheck.Test = [
-            "CMD-SHELL"
-            "curl --fail \"http://localhost:$SB_PORT/.instance\" || exit 1"
-          ];
-          WorkingDir = "/";
-        };
+        # No config of its own: buildImage keeps the upstream image's entrypoint,
+        # environment and healthcheck.
       };
     in
     {
