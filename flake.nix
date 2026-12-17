@@ -9,75 +9,61 @@
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
       version = "3.0.1-manual-expand";
+      src = pkgs.lib.cleanSource ./.;
 
-      silverbullet = pkgs.callPackage ./nix/package.nix {
-        inherit version;
-        src = pkgs.lib.cleanSource ./.;
+      frontend = pkgs.callPackage ./nix/frontend.nix { inherit src version; };
+      silverbullet = pkgs.pkgsStatic.callPackage ./nix/server.nix {
+        inherit src version frontend;
       };
 
-      # Same layout as the upstream image: the data folder at /data, port 3000,
-      # git and ssh for Git sync. Runs as the owner of the data folder
-      # (1000:100) directly instead of switching users in an entrypoint; ssh
-      # needs a passwd entry for that uid.
-      passwd = pkgs.writeTextDir "etc/passwd" ''
-        root:x:0:0:root:/root:/bin/sh
-        silverbullet:x:1000:100:silverbullet:/home/silverbullet:/bin/sh
-        nobody:x:65534:65534:nobody:/var/empty:/bin/sh
-      '';
-      group = pkgs.writeTextDir "etc/group" ''
-        root:x:0:
-        users:x:100:
-        nobody:x:65534:
-      '';
+      # The upstream image this branch is on, pinned by digest: alpine with
+      # git, curl, bash, tini and openssh-client, its entrypoint and its
+      # healthcheck.
+      upstream = pkgs.dockerTools.pullImage {
+        imageName = "ghcr.io/silverbulletmd/silverbullet";
+        imageDigest = "sha256:e047adef63fadd9110e3433ac439cfe5477eea6f972bd1ab2cc908684c5ddfa9";
+        finalImageTag = "3.0.1-slim";
+        hash = "sha256-agH+5wefno5PYqR/Qt5ZSb/4OzVXRC1FaJcKiNkP8Pc=";
+        os = "linux";
+        arch = "amd64";
+      };
 
-      image = pkgs.dockerTools.buildLayeredImage {
+      # The upstream image with only /silverbullet replaced, the way upstream's
+      # Dockerfile puts the binary in.
+      image = pkgs.dockerTools.buildImage {
         name = "silverbullet";
-        # One image on its own, so there is nothing to share layers with
-        maxLayers = 8;
         # The commit the image was built from, so a deploy names exactly what runs.
         tag = "${version}-${self.shortRev or "dirty"}";
-        contents = [
-          silverbullet
-          passwd
-          group
-          pkgs.bash
-          pkgs.coreutils
-          # Git sync needs only plain git over ssh: no perl, python or docs
-          pkgs.gitMinimal
-          pkgs.openssh
-          pkgs.cacert
-          pkgs.tini
-        ];
-        extraCommands = ''
-          mkdir -p data tmp home/silverbullet
-          chmod 1777 tmp
-        '';
-        fakeRootCommands = ''
-          chown 1000:100 home/silverbullet
+        fromImage = upstream;
+        copyToRoot = pkgs.runCommand "silverbullet-root" { } ''
+          mkdir -p $out
+          cp ${silverbullet}/bin/silverbullet $out/silverbullet
+          chmod 755 $out/silverbullet
         '';
         config = {
-          User = "1000:100";
           Entrypoint = [
-            "/bin/tini"
+            "/sbin/tini"
             "--"
+            "/docker-entrypoint.sh"
           ];
-          Cmd = [ "/bin/silverbullet" ];
           Env = [
+            "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
             "SB_HOSTNAME=0.0.0.0"
             "SB_PORT=3000"
-            "SB_FOLDER=/data"
             "SB_INSTALL_KIND=docker"
-            "HOME=/home/silverbullet"
-            "SSL_CERT_FILE=/etc/ssl/certs/ca-bundle.crt"
           ];
           ExposedPorts."3000/tcp" = { };
-          WorkingDir = "/data";
+          Healthcheck.Test = [
+            "CMD-SHELL"
+            "curl --fail \"http://localhost:$SB_PORT/.instance\" || exit 1"
+          ];
+          WorkingDir = "/";
         };
       };
     in
     {
       packages.${system} = {
-        inherit silverbullet image;
+        inherit silverbullet frontend image;
         default = silverbullet;
       };
     };
