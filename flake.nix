@@ -32,15 +32,18 @@
 
       image = pkgs.dockerTools.buildLayeredImage {
         name = "silverbullet";
+        # One image on its own, so there is nothing to share layers with
+        maxLayers = 8;
         # The commit the image was built from, so a deploy names exactly what runs.
         tag = "${version}-${self.shortRev or "dirty"}";
         contents = [
           silverbullet
           passwd
           group
-          pkgs.bashInteractive
+          pkgs.bash
           pkgs.coreutils
-          pkgs.git
+          # Git sync needs only plain git over ssh: no perl, python or docs
+          pkgs.gitMinimal
           pkgs.openssh
           pkgs.cacert
           pkgs.tini
